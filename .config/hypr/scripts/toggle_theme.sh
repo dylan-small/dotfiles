@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Cycle through all 14 themes
+# Cycle through all 15 themes
 # Usage: toggle_theme.sh [--prev]
 
 THEME_STATE_FILE="$HOME/.config/hypr/themes/.current_theme"
 THEME_LOADER="$HOME/.config/hypr/scripts/load_theme.sh"
 
-THEME_FILE="$HOME/.config/hypr/themes/colors.conf"
+THEME_FILE="$HOME/.config/hypr/themes/themes.toml"
 THEMES=($(grep -oP '(?<=^\[)\w+(?=\]$)' "$THEME_FILE"))
 COUNT=${#THEMES[@]}
 

@@ -1,137 +1,207 @@
-/* Auto-generated theme file - DO NOT EDIT MANUALLY */
-/* Generated from: /home/dylan/.config/hypr/themes/colors.conf */
-/* Active theme: matrix */
+/* Waybar style (hand-edited).
+ * All colors come from colors.css, generated per theme by
+ * hypr/scripts/load_theme.sh -> scripts/palette.py. Waybar reloads this
+ * automatically when either file changes (reload_style_on_change).
+ *
+ * Available colors: background_alt surface surface_bright text text_alt
+ * text_muted text_bright primary secondary accent error warning success
+ * waybar_bg waybar_border ws_active_text on_primary
+ */
+@import "colors.css";
 
 * {
     border: none;
-    font-family: "JetBrains Mono Nerd Font", "Font Awesome 6 Solid";
-    font-size: 18px;
+    border-radius: 0;
     min-height: 0;
-    font-weight: bold;
+    font-family: "JetBrains Mono Nerd Font", "Symbols Nerd Font";
+    font-size: 17px;
+    font-weight: 600;
 }
 
 window#waybar {
-    background-color: transparent;
+    background: transparent;
+    color: @text;
 }
 
-.modules-left {
-    background-color: rgba(2, 8, 2, 0.75);
-    border-radius: 14px;
-    padding: 0 0px;
-    margin: 6px 6px 6px 11px;
-    border-style: solid;
-    border-width: 1px;
-    border-color: rgba(24, 72, 24, 0.4);
-}
-
-.modules-center {
-    background-color: rgba(2, 8, 2, 0.75);
-    border-radius: 14px;
-    padding: 0 2px;
-    margin: 6px;
-    border-style: solid;
-    border-width: 1px;
-    border-color: rgba(24, 72, 24, 0.4);
-}
-
+/* ── Islands ─────────────────────────────────────────────────────────── */
+.modules-left,
+.modules-center,
 .modules-right {
-    background-color: rgba(2, 8, 2, 0.75);
-    border-radius: 14px;
-    padding: 0 16px;
-    margin: 6px 11px 6px 0;
-    border-style: solid;
-    border-width: 1px;
-    border-color: rgba(24, 72, 24, 0.4);
+    background: @waybar_bg;
+    border: 1px solid alpha(@waybar_border, 0.55);
+    border-radius: 16px;
+    padding: 0 6px;
+    box-shadow: 0 2px 8px alpha(black, 0.35);
 }
 
-#cpu,
-#custom-gpu {
-    color: rgb(0, 212, 56);
-    padding: 0 9px;
+/* ── Generic module look ─────────────────────────────────────────────── */
+#cpu, #custom-gpu, #memory, #custom-weather,
+#idle_inhibitor, #pulseaudio, #bluetooth, #network, #clock, #custom-power,
+#mpris, #privacy, #tray {
+    padding: 0 12px;
+    margin: 6px 1px;
+    border-radius: 11px;
+    color: @text;
+    transition: background-color 150ms ease, color 150ms ease;
 }
 
-#memory,
-#pulseaudio,
-#battery {
-    color: rgb(64, 176, 64);
-    padding: 0 9px;
+#cpu:hover, #custom-gpu:hover, #memory:hover, #custom-weather:hover,
+#idle_inhibitor:hover, #pulseaudio:hover, #bluetooth:hover, #network:hover,
+#clock:hover, #mpris:hover {
+    background: alpha(@hover, 0.14);
 }
 
-#window {
-    color: rgb(0, 212, 56);
-    padding: 0 9px;
-    min-width: 5px;
+/* stats: icon tint carries the meaning, number stays readable */
+#cpu, #custom-gpu, #memory { color: @primary; }
+#cpu.warning, #memory.warning { color: @warning; }
+#cpu.critical, #memory.critical { color: @error; }
+
+/* ── Weather (class set by weather.sh) ───────────────────────────────── */
+#custom-weather                 { color: @text_alt; }
+#custom-weather.clear-day       { color: @warning; }
+#custom-weather.clear-night     { color: @text_bright; }
+#custom-weather.partly-cloudy   { color: @text; }
+#custom-weather.rain            { color: @primary; }
+#custom-weather.snow            { color: @text_bright; }
+#custom-weather.storm           { color: @accent; }
+#custom-weather.stale           { opacity: 0.55; }
+#custom-weather.error           { color: @text_muted; }
+
+/* ── Workspaces (custom/ws-N modules, see scripts/workspaces.sh) ────────
+ * .ws        every slot          .occupied  has windows   .empty   no windows
+ * .active    shown on this monitor          .focused  this monitor has focus
+ */
+#workspaces {
+    background: alpha(@surface_bright, 0.55);
+    border-radius: 12px;
+    padding: 3px;
+    margin: 6px 2px;
 }
 
-#bluetooth,
-#network {
-    color: rgb(64, 176, 64);
-    padding: 0 9px;
-}
-
-#clock {
-    background-color: rgba(24, 72, 24, 0.5);
-    border-radius: 14px;
-    padding: 0 11px;
-    margin: 6px;
-    font-weight: bold;
-    color: rgb(96, 224, 96);
-}
-
-#bluetooth.disabled,
-#network.disconnected {
-    color: rgb(208, 48, 48);
-}
-
-#bluetooth.connected {
-    color: rgb(0, 212, 56);
-}
-
-#network.wifi {
-    color: rgb(0, 212, 56);
-}
-
-#battery.warning {
-    color: rgb(192, 192, 32);
-}
-
-#battery.critical {
-    color: rgb(208, 48, 48);
-}
-
-#workspaces button {
-    color: transparent;
-    background-color: transparent;
-    border: none;
+.ws {
+    min-width: 26px;
+    padding: 0 6px;
+    margin: 0 2px;
     border-radius: 9px;
-    padding: 0 9px;
-    margin: 4px 2px;
-    font-size: 12px;
-    transition: all 0.2s ease;
+    color: @text_muted;
+    background-color: transparent;
+    font-size: 15px;
+    transition: all 220ms cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+/* has windows: brighter number + accent underline */
+.ws.occupied {
+    color: @text;
+    box-shadow: inset 0 -2px 0 alpha(@ws_indicator, 0.75);
+}
+
+/* only change the background *color* on hover, so it can never wipe out
+   the active pill's gradient (background-image) */
+.ws:hover {
+    color: @text_bright;
+    background-color: alpha(@hover, 0.16);
+}
+
+/* active workspace on the focused monitor: wide gradient pill */
+.ws.active.focused {
+    min-width: 46px;
+    color: @ws_active_text;
+    font-weight: 800;
+    background-image: linear-gradient(135deg, @ws_active_start, @ws_active_end);
+    box-shadow: 0 0 10px alpha(@ws_glow, 0.45);
+}
+.ws.active.focused:hover {
+    color: @ws_active_text;
+    box-shadow: 0 0 16px alpha(@ws_glow, 0.7);
+}
+
+/* active workspace on the other monitors: same shape, muted */
+.ws.active:not(.focused) {
+    min-width: 46px;
+    color: @text_bright;
+    font-weight: 800;
+    background-image: linear-gradient(135deg, alpha(@ws_active_start, 0.35), alpha(@ws_active_end, 0.35));
     box-shadow: none;
 }
 
-#workspaces button:hover {
-    color: rgb(48, 144, 48);
-    background-color: rgba(24, 72, 24, 0.3);
-}
+/* ── Controls ────────────────────────────────────────────────────────── */
+#idle_inhibitor             { color: @text_muted; }
+#idle_inhibitor.activated   { color: @warning; }
 
-#workspaces .visible {
-    color: rgb(2, 8, 2);
-    background-image: linear-gradient(135deg, #00d438, #a0ff40);
-    box-shadow: 0 0 9px rgba(0, 212, 56, 0.3);
-}
+#pulseaudio                 { color: @text; }
+#pulseaudio.muted           { color: @text_muted; }
 
-#workspaces .urgent {
-    background-color: #d03030;
-    color: rgb(96, 224, 96);
+#bluetooth                  { color: @text_alt; }
+#bluetooth.connected        { color: @primary; }
+#bluetooth.disabled,
+#bluetooth.off              { color: @text_muted; }
+
+#network                    { color: @primary; }
+#network.disconnected       { color: @error; }
+
+#clock {
+    color: @text_bright;
+    background: alpha(@primary, 0.14);
+    margin: 6px 4px;
+    padding: 0 14px;
 }
 
 #custom-power {
-    padding: 0 6px;
-    color: rgb(0, 212, 56);
+    color: @power;
+    padding: 0 12px 0 8px;
+}
+#custom-power:hover {
+    color: @on_primary;
+    background: @error;
 }
 
-#custom-weather {
-    color: rgb(0, 212, 56);
+/* ── Media / privacy / tray ──────────────────────────────────────────── */
+#mpris                      { color: @primary; }
+#mpris.paused               { color: @text_muted; }
+#mpris.spotify              { color: @success; }
+
+#privacy                    { padding: 0 6px; }
+#privacy-item               { padding: 0 6px; color: @on_primary; border-radius: 8px; }
+#privacy-item.screenshare   { background: @error; }
+#privacy-item.audio-in      { background: @warning; }
+#privacy-item.audio-out     { background: @primary; }
+
+#tray                       { padding: 0 12px; background: alpha(@surface_bright, 0.6); }
+#tray > .passive            { -gtk-icon-effect: dim; }
+#tray > .needs-attention    { background: alpha(@error, 0.35); border-radius: 8px; }
+
+/* Modules with nothing to show (no tray icons, nothing playing, mic/screen
+   not shared) take up no space at all, so no empty slivers are left behind. */
+#tray.empty, #mpris.empty, #privacy.empty, #custom-weather.empty {
+    padding: 0;
+    margin: 0;
+    min-width: 0;
+    background: transparent;
+    border: none;
+}
+
+/* ── Tooltips & menus ────────────────────────────────────────────────── */
+tooltip {
+    background: @background_alt;
+    border: 1px solid alpha(@highlight, 0.55);
+    border-radius: 10px;
+}
+tooltip label {
+    color: @text;
+    padding: 4px 6px;
+}
+
+menu {
+    background: @background_alt;
+    border: 1px solid alpha(@highlight, 0.45);
+    border-radius: 10px;
+    padding: 4px;
+}
+menu menuitem {
+    color: @text;
+    padding: 4px 10px;
+    border-radius: 6px;
+}
+menu menuitem:hover {
+    background: alpha(@hover, 0.25);
 }

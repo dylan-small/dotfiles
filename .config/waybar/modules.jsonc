@@ -1,0 +1,141 @@
+// Module settings shared by every bar in config.jsonc (hand-edited).
+{
+    "cpu": {
+        "format": "󰘚 {usage}%",
+        "interval": 2,
+        "tooltip": false,
+        "on-click": "$HOME/.config/waybar/scripts/dropdown_manager.sh system-monitor",
+        "states": {
+            "warning": 70,
+            "critical": 90
+        }
+    },
+    "custom/gpu": {
+        "exec": "nvidia-smi --query-gpu=utilization.gpu --format=csv,noheader,nounits | head -n1",
+        "format": "󰢮 {}%",
+        "interval": 5,
+        "tooltip": false,
+        "on-click": "$HOME/.config/waybar/scripts/dropdown_manager.sh system-monitor"
+    },
+    "memory": {
+        "format": "󰍛 {used:0.1f}G",
+        "interval": 5,
+        "tooltip-format": "{used:0.1f} / {total:0.1f} GiB used",
+        "on-click": "$HOME/.config/waybar/scripts/dropdown_manager.sh system-monitor",
+        "states": {
+            "warning": 75,
+            "critical": 90
+        }
+    },
+    "custom/weather": {
+        "exec": "$HOME/.config/waybar/scripts/weather.sh",
+        "return-type": "json",
+        "interval": 300,
+        "format": "{}",
+        "tooltip": true
+    },
+    "idle_inhibitor": {
+        "format": "{icon}",
+        "format-icons": {
+            "activated": "󰅶",
+            "deactivated": "󰛊"
+        },
+        "tooltip-format-activated": "Staying awake (idle/lock disabled)",
+        "tooltip-format-deactivated": "Idle/lock enabled"
+    },
+    "pulseaudio": {
+        "format": "{icon} {volume}%",
+        "format-muted": "󰝟 muted",
+        "format-bluetooth": "󰋋 {volume}%",
+        "format-icons": {
+            "default": [
+                "󰕿",
+                "󰖀",
+                "󰕾"
+            ]
+        },
+        "scroll-step": 5,
+        "on-click": "$HOME/.config/waybar/scripts/dropdown_manager.sh sound-mixer",
+        "on-click-right": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
+        "tooltip-format": "{desc}: {volume}%"
+    },
+    "bluetooth": {
+        "format": "󰂯",
+        "format-disabled": "󰂲",
+        "format-off": "󰂲",
+        "format-connected": "󰂱 {num_connections}",
+        "tooltip-format-connected": "{device_enumerate}",
+        "tooltip-format-enumerate-connected": "{device_alias}",
+        "on-click": "$HOME/.config/waybar/scripts/dropdown_manager.sh bluetooth"
+    },
+    "network": {
+        "format-wifi": "{icon}",
+        "format-icons": [
+            "󰤯",
+            "󰤟",
+            "󰤢",
+            "󰤥",
+            "󰤨"
+        ],
+        "format-ethernet": "󰈀",
+        "format-disconnected": "󰤭",
+        "tooltip-format-wifi": "{essid} ({signalStrength}%)\n{ipaddr}  {bandwidthDownBytes} / {bandwidthUpBytes}",
+        "tooltip-format-ethernet": "{ifname}: {ipaddr}\n{bandwidthDownBytes} / {bandwidthUpBytes}",
+        "interval": 5,
+        "on-click": "$HOME/.config/waybar/scripts/dropdown_manager.sh wifi"
+    },
+    "clock": {
+        "format": "{:%I:%M %p}",
+        "format-alt": "{:%a %b %d  %I:%M %p}",
+        "tooltip-format": "<tt>{calendar}</tt>",
+        "calendar": {
+            "mode": "month",
+            "on-scroll": 1,
+            "format": {
+                "today": "<b><u>{}</u></b>"
+            }
+        },
+        "actions": {
+            "on-scroll-up": "shift_up",
+            "on-scroll-down": "shift_down"
+        }
+    },
+    "custom/power": {
+        "format": "󰐥",
+        "tooltip": false,
+        "on-click": "wlogout"
+    },
+    "mpris": {
+        "format": "{player_icon} {dynamic}",
+        "format-paused": "{status_icon} {dynamic}",
+        "format-stopped": "",
+        "dynamic-order": [
+            "title",
+            "artist"
+        ],
+        "dynamic-len": 40,
+        "player-icons": {
+            "default": "󰝚",
+            "spotify": "󰓇",
+            "firefox": "󰈹",
+            "chromium": "󰊯",
+            "mpv": "󰿎"
+        },
+        "status-icons": {
+            "paused": "󰏤"
+        },
+        "on-scroll-up": "playerctl next",
+        "on-scroll-down": "playerctl previous",
+        "tooltip-format": "{player}: {title} — {artist}\n{album}"
+    },
+    "privacy": {
+        "icon-size": 18,
+        "icon-spacing": 6,
+        "transition-duration": 250
+    },
+    "tray": {
+        "icon-size": 20,
+        "spacing": 10,
+        "show-passive-items": true
+    }
+}

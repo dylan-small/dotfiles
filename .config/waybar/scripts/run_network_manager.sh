@@ -13,4 +13,4 @@ listbox=white,black
 listboxAct=black,cyan
 "
 
-kitty --title "NetMan" -- nmtui
+exec kitty --title "NetMan" -- nmtui

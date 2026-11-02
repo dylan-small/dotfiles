@@ -1,7 +1,5 @@
 #!/usr/bin/env bash
 
-set -e
-
 # Colors for output
 RED='\033[0;31m'
 GREEN='\033[0;32m'
@@ -49,6 +47,9 @@ print_info "Starting dotfiles installation..."
 print_info "Installing base packages with pacman..."
 
 PACMAN_PACKAGES=(
+    # Build tools (needed for makepkg / AUR)
+    base-devel
+
     # Hyprland ecosystem
     hyprland
     hyprpaper
@@ -81,14 +82,18 @@ PACMAN_PACKAGES=(
     # Screenshot tools
     slurp
     grim
+    hyprshot
 
     # System monitor & utilities
     btop
     less
     libnotify
+    eza
+    fastfetch
 
     # Notification center
     swaync
+    nwg-dock-hyprland
 
     # Applications
     obsidian
@@ -109,7 +114,10 @@ PACMAN_PACKAGES=(
     ttf-dejavu
 )
 
-sudo pacman -S --needed --noconfirm "${PACMAN_PACKAGES[@]}"
+if ! sudo pacman -S --needed --noconfirm "${PACMAN_PACKAGES[@]}"; then
+    print_error "Some pacman packages failed to install. Check output above."
+    exit 1
+fi
 print_success "Base packages installed"
 
 # ============================================================================
@@ -120,11 +128,8 @@ if ! command -v yay &> /dev/null && ! command -v paru &> /dev/null; then
     print_info "No AUR helper found. Installing yay..."
 
     TMP_DIR=$(mktemp -d)
-    cd "$TMP_DIR"
-    git clone https://aur.archlinux.org/yay.git
-    cd yay
-    makepkg -si --noconfirm
-    cd "$DOTFILES_DIR"
+    git clone https://aur.archlinux.org/yay.git "$TMP_DIR/yay"
+    (cd "$TMP_DIR/yay" && makepkg -si --noconfirm)
     rm -rf "$TMP_DIR"
 
     print_success "yay installed"
@@ -148,16 +153,17 @@ print_info "Using AUR helper: $AUR_HELPER"
 print_info "Installing AUR packages..."
 
 AUR_PACKAGES=(
-    hyprshot
     bluetuith
     wlogout
-    eza
-    fastfetch
     pokego
-    hyprland-split-monitor-workspaces
+    spotify-player
 )
 
-$AUR_HELPER -S --needed --noconfirm "${AUR_PACKAGES[@]}"
+for pkg in "${AUR_PACKAGES[@]}"; do
+    if ! $AUR_HELPER -S --needed --noconfirm "$pkg"; then
+        print_warning "Failed to install AUR package: $pkg (continuing...)"
+    fi
+done
 print_success "AUR packages installed"
 
 # ============================================================================
@@ -217,6 +223,9 @@ CONFIG_DIRS=(
     "kitty"
     "assets"
     "spotify-player"
+    "xdg-desktop-portal"
+    "swaync"
+    "nwg-dock-hyprland"
 )
 
 for dir in "${CONFIG_DIRS[@]}"; do
@@ -225,10 +234,10 @@ for dir in "${CONFIG_DIRS[@]}"; do
     elif [[ -d "$HOME/.config/$dir" ]]; then
         print_warning "$HOME/.config/$dir exists. Backing up to $HOME/.config/$dir.backup"
         mv "$HOME/.config/$dir" "$HOME/.config/$dir.backup"
-        ln -sf "$DOTFILES_DIR/.config/$dir" "$HOME/.config/$dir"
+        ln -sfn "$DOTFILES_DIR/.config/$dir" "$HOME/.config/$dir"
         print_success "Backed up and symlinked $dir"
     else
-        ln -sf "$DOTFILES_DIR/.config/$dir" "$HOME/.config/$dir"
+        ln -sfn "$DOTFILES_DIR/.config/$dir" "$HOME/.config/$dir"
         print_success "Symlinked $dir"
     fi
 done
@@ -266,7 +275,7 @@ if command -v hyprctl &> /dev/null && hyprctl monitors -j &> /dev/null; then
     fi
 fi
 
-HYPR_CONF="$DOTFILES_DIR/.config/hypr/hyprland.conf"
+HYPR_CONF="$DOTFILES_DIR/.config/hypr/hyprland.lua"
 HYPRPAPER_CONF="$DOTFILES_DIR/.config/hypr/hyprpaper.conf"
 HYPRIDLE_CONF="$DOTFILES_DIR/.config/hypr/hypridle.conf"
 
@@ -278,8 +287,7 @@ MONITOR_NAMES=()
 MONITOR_LINES=""
 PRELOAD_LINES=""
 WALLPAPER_LINES=""
-DPMS_RESUME_PARTS=""
-DEFAULT_WALLPAPER="~/.config/assets/img/wallpaper/earth.jpg"
+DEFAULT_WALLPAPER="$HOME/.config/assets/img/wallpaper/earth.jpg"
 
 for i in $(seq 1 "$NUM_MONITORS"); do
     echo ""
@@ -304,37 +312,35 @@ for i in $(seq 1 "$NUM_MONITORS"); do
     MONITOR_NAMES+=("$MON_NAME")
 
     if [[ "$MON_TRANSFORM" != "0" ]]; then
-        MONITOR_LINES+="monitor=$MON_NAME, $MON_RES, $MON_POS, $MON_SCALE, transform, $MON_TRANSFORM\n"
+        MONITOR_LINES+="hl.monitor({ output = \"$MON_NAME\", mode = \"$MON_RES\", position = \"$MON_POS\", scale = $MON_SCALE, transform = $MON_TRANSFORM })"$'\n'
     else
-        MONITOR_LINES+="monitor=$MON_NAME, $MON_RES, $MON_POS, $MON_SCALE\n"
+        MONITOR_LINES+="hl.monitor({ output = \"$MON_NAME\", mode = \"$MON_RES\", position = \"$MON_POS\", scale = $MON_SCALE })"$'\n'
     fi
 
     read -rp "  Wallpaper path [$DEFAULT_WALLPAPER]: " MON_WALL
     MON_WALL=${MON_WALL:-$DEFAULT_WALLPAPER}
 
-    PRELOAD_LINES+="preload = $MON_WALL\n"
-    WALLPAPER_LINES+="wallpaper {\n    monitor = $MON_NAME\n    path = $MON_WALL\n}\n\n"
-
-    [[ -n "$DPMS_RESUME_PARTS" ]] && DPMS_RESUME_PARTS+=" && "
-    DPMS_RESUME_PARTS+="hyprctl dispatch dpms on $MON_NAME"
+    PRELOAD_LINES+="preload = $MON_WALL"$'\n'
+    WALLPAPER_LINES+="wallpaper {"$'\n'"    monitor = $MON_NAME"$'\n'"    path = $MON_WALL"$'\n'"}"$'\n'$'\n'
 done
 
-# Write monitor lines into hyprland.conf
-sed -i '/^monitor=/d' "$HYPR_CONF"
-sed -i "/### MONITORS ###/,/^$/{/^$/a\\
-$(echo -e "$MONITOR_LINES")
-}" "$HYPR_CONF"
+# Write monitor lines into hyprland.lua between markers
+{
+    # Print everything up to and including -- MONITORS BEGIN
+    sed -n '1,/^-- MONITORS BEGIN$/p' "$HYPR_CONF"
+    # Print the new monitor lines
+    printf '%s' "$MONITOR_LINES"
+    # Print everything from -- MONITORS END onward
+    sed -n '/^-- MONITORS END$/,$p' "$HYPR_CONF"
+} > "$HYPR_CONF.tmp" && mv "$HYPR_CONF.tmp" "$HYPR_CONF"
 
 # Write hyprpaper.conf
-echo -e "${PRELOAD_LINES}\n${WALLPAPER_LINES}splash = false" > "$HYPRPAPER_CONF"
+printf '%s\n%s\nsplash = false\n' "$PRELOAD_LINES" "$WALLPAPER_LINES" > "$HYPRPAPER_CONF"
 
-# Write hypridle DPMS resume with all monitors
-sed -i "s|on-resume = .*dpms on.*|on-resume = bash -c 'sleep 0.8 \&\& ${DPMS_RESUME_PARTS}'|" "$HYPRIDLE_CONF"
-
-# Update hyprlock to use the first monitor
+# Update hyprlock to use the first monitor for all widgets
 HYPRLOCK_CONF="$DOTFILES_DIR/.config/hypr/hyprlock.conf"
 PRIMARY_MONITOR="${MONITOR_NAMES[0]}"
-sed -i "s/monitor = DP-5/monitor = $PRIMARY_MONITOR/g" "$HYPRLOCK_CONF"
+sed -i -E "s/^([[:space:]]*)monitor = .+$/\1monitor = $PRIMARY_MONITOR/" "$HYPRLOCK_CONF"
 
 print_success "Monitor configuration written (primary: $PRIMARY_MONITOR)"
 
@@ -344,15 +350,35 @@ print_success "Monitor configuration written (primary: $PRIMARY_MONITOR)"
 
 print_info "Performing additional setup..."
 
+# Install split-monitor-workspaces (Lua module, required by hyprland.lua)
+SMW_DIR="$DOTFILES_DIR/.config/hypr/plugins/split-monitor-workspaces"
+HYPR_MINOR=$(pacman -Q hyprland 2>/dev/null | grep -oP ' \K[0-9]+\.[0-9]+')
+SMW_BRANCH="release/${HYPR_MINOR}.x"
+if [[ ! -d "$SMW_DIR" ]]; then
+    print_info "Installing split-monitor-workspaces ($SMW_BRANCH)..."
+    git clone -b "$SMW_BRANCH" https://github.com/zjeffer/split-monitor-workspaces "$SMW_DIR" \
+        || git clone https://github.com/zjeffer/split-monitor-workspaces "$SMW_DIR"
+else
+    print_info "Updating split-monitor-workspaces ($SMW_BRANCH)..."
+    git -C "$SMW_DIR" fetch -q origin && \
+        { git -C "$SMW_DIR" checkout -q "$SMW_BRANCH" 2>/dev/null || true; git -C "$SMW_DIR" pull -q --ff-only; }
+fi
+print_success "split-monitor-workspaces ready"
+
 # Make scripts executable
 chmod +x "$DOTFILES_DIR/.config/hypr/scripts/"*.sh
 chmod +x "$DOTFILES_DIR/.config/waybar/scripts/"*.sh
 print_success "Made scripts executable"
 
 # Generate theme files (waybar config, kitty theme, wlogout icons, etc.)
+# Only run if Hyprland is available (load_theme.sh uses hyprctl for workspace config)
 print_info "Generating theme files..."
-bash "$DOTFILES_DIR/.config/hypr/scripts/load_theme.sh" galactic
-print_success "Theme files generated"
+if command -v hyprctl &> /dev/null && hyprctl monitors -j &> /dev/null; then
+    bash "$DOTFILES_DIR/.config/hypr/scripts/load_theme.sh" galactic
+    print_success "Theme files generated"
+else
+    print_warning "Hyprland is not running — theme files will be generated on first login"
+fi
 
 # Enable NetworkManager and Bluetooth services
 print_info "Enabling system services..."
@@ -361,9 +387,9 @@ sudo systemctl enable --now bluetooth
 print_success "System services enabled"
 
 # Set zsh as default shell
-if [[ "$SHELL" != "$(which zsh)" ]]; then
+if [[ "$SHELL" != "$(command -v zsh)" ]]; then
     print_info "Setting zsh as default shell..."
-    chsh -s "$(which zsh)"
+    chsh -s "$(command -v zsh)"
     print_success "Default shell set to zsh (will take effect on next login)"
 else
     print_success "zsh is already the default shell"
@@ -381,9 +407,9 @@ echo "  1. Add wallpapers to ~/.config/assets/img/wallpaper/"
 echo "     - Expected: earth.jpg, saturn.jpg, mars.jpg"
 echo "     - Or update .config/hypr/hyprpaper.conf with your wallpaper paths"
 echo "  2. Log out and log back in (or reboot) to start using Hyprland"
-echo "  3. Update your monitor configuration in .config/hypr/hyprland.conf if needed"
-echo "  4. Customize theme colors in .config/hypr/themes/colors.conf"
+echo "  3. Update your monitor configuration in .config/hypr/hyprland.lua if needed"
+echo "  4. Customize theme colors in .config/hypr/themes/themes.toml (preview: .config/hypr/scripts/palette.py --preview)"
 echo "  5. Cycle themes with Super+Alt+T (forward) or Super+Shift+T (backward)"
 echo ""
-print_warning "Hyprland plugins need to be installed with 'hyprpm update'"
+print_info "After a Hyprland minor update, check out the matching split-monitor-workspaces release branch (re-run install.sh)"
 echo ""

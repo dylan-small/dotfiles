@@ -1,3 +1,3 @@
 #!/usr/bin/env bash
 
-kitty --title "SoundMan" -- pamix
+exec kitty --title "SoundMan" -- pamix

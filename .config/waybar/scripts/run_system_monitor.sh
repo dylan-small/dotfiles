@@ -1,3 +1,3 @@
 #!/usr/bin/env bash
 
-kitty --title "SystemMonitor" -- btop
+exec kitty --title "SystemMonitor" -- btop

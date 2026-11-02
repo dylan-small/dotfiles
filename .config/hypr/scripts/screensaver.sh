@@ -9,7 +9,7 @@ case "$1" in
 
         # Launch cmatrix on each monitor by name
         for mon in $(hyprctl monitors -j 2>/dev/null | jq -r '.[].name'); do
-            hyprctl dispatch focusmonitor "$mon"
+            hyprctl dispatch "hl.dsp.focus({ monitor = '$mon' })"
             sleep 0.1
             kitty --title "CmatrixSaver" -- cmatrix -abs &
             sleep 0.5

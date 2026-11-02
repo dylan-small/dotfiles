@@ -1,0 +1,92 @@
+# Theme seeds — the only colors you hand-pick.
+#
+# Recipe used for every theme (in OKLCH): a near-black background tinted
+# toward the theme's hue; primary + secondary are neighbouring hues (smooth
+# gradients); accent is a contrasting hue used sparingly.
+# scripts/palette.py derives the full palette (surfaces, text ramp, semantic
+# colors, borders, terminal ANSI colors) from these with OKLCH color math and
+# WCAG contrast checks. Preview with:  scripts/palette.py --preview <theme>
+#
+# Keys:
+#   bg         base background (darkest surface)
+#   text       body text color (lightness is auto-adjusted for contrast)
+#   primary    main accent: borders, active workspace, icons
+#   secondary  second accent: gradients
+#   accent     third accent: highlights
+# Optional:
+#   harmony    0..1, how strongly semantic/ANSI colors are tinted toward
+#              primary's hue (default 0.15; mono themes use more)
+#   opacity_active / opacity_inactive   window opacity for themed apps
+#   [name.override]  force any derived key, e.g. error = "#ff0000"
+
+[galactic]
+description = "Slate gray with steel blue and a red-orange signal"
+bg        = "#101419"
+text      = "#d9dfe5"
+primary   = "#5aa3ec"
+secondary = "#5d7dc8"
+accent    = "#f3743f"
+harmony   = 0.1
+
+[slayer]
+description = "Dark mode with blood red and gold dropped in"
+bg        = "#0b0b0b"
+text      = "#d7d7d7"
+primary   = "#e8e8e8"
+secondary = "#9e9e9e"
+accent    = "#e83c33"
+harmony   = 0.0
+
+[slayer.override]
+border_start = "#f7b828"   # focused window border: gold -> dark gray
+border_end   = "#3a3a3a"
+ws_indicator = "#e83c33"   # red tick under workspaces with windows
+power        = "#f7b828"   # gold power icon (red on hover)
+hover        = "#e83c33"   # faint red tint when hovering bar/dock items
+ws_glow      = "#e83c33"   # soft red glow around the active workspace pill
+highlight    = "#e83c33"   # red tooltip/menu borders, dock focus line, terminal cursor
+
+[overworld]
+description = "Stone gray, grass green, dirt brown and water blue"
+bg        = "#181914"
+text      = "#e0ded5"
+primary   = "#73bb43"
+secondary = "#926743"
+accent    = "#4299dc"
+harmony   = 0.1
+
+[dark]
+description = "Pure monochrome: black, gray and white"
+bg        = "#0b0b0b"
+text      = "#d7d7d7"
+primary   = "#e8e8e8"
+secondary = "#9e9e9e"
+accent    = "#bebebe"
+harmony   = 0.0
+
+[syntax]
+description = "Code editor: charcoal, keyword teal, type blue, string orange"
+bg        = "#151618"
+text      = "#d5d8db"
+primary   = "#56cbb7"
+secondary = "#4b99d7"
+accent    = "#d49375"
+harmony   = 0.1
+
+[gridiron]
+description = "Football under the lights: night turf, pigskin leather, chalk lines"
+bg        = "#09120b"
+text      = "#ecebe4"
+primary   = "#c57542"
+secondary = "#3b874a"
+accent    = "#efefe9"
+harmony   = 0.1
+
+[freedom]
+description = "Red, white and blue on slate gray"
+bg        = "#13161b"
+text      = "#eceff2"
+primary   = "#4e8ce6"
+secondary = "#de3c37"
+accent    = "#f2f2f2"
+harmony   = 0.05
