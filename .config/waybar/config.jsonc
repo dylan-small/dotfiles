@@ -17,6 +17,7 @@
         "hyprland/workspaces"
     ],
     "modules-right": [
+        "custom/updates",
         "pulseaudio",
         "bluetooth",
         "network",
@@ -101,6 +102,15 @@
         "format-disconnected": "󰖪",
         "tooltip-format": "{ifname}: {ipaddr}",
         "on-click": "$HOME/.config/waybar/scripts/dropdown_manager.sh wifi"
+    },
+    "custom/updates": {
+        "exec": "$HOME/.config/waybar/scripts/updates.sh bar",
+        "return-type": "json",
+        "interval": 300,
+        "signal": 8,
+        "on-click": "$HOME/.config/waybar/scripts/updates.sh upgrade",
+        "on-click-right": "$HOME/.config/waybar/scripts/updates.sh check",
+        "tooltip": true
     },
     "custom/power": {
         "format": "⏻",
