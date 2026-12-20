@@ -23,24 +23,39 @@ mkdir -p "$CACHE"
 
 count() { [ -s "$CACHE/$1.list" ] && grep -c . "$CACHE/$1.list" || echo 0; }
 
+# Calendar days since the last full upgrade that actually installed something:
+# a "starting full system upgrade" followed by a completed transaction before
+# the next pacman command (so an upgrade aborted at the prompt does not count).
+# Sets DAYS (computed once per run; the log is read only the first time).
+DAYS=
 days_since_upgrade() {
-    local last
-    last=$(grep -a 'starting full system upgrade' /var/log/pacman.log 2>/dev/null |
-        tail -n1 | sed -E 's/^\[([^]]+)\].*/\1/')
-    [ -n "$last" ] || { echo 0; return; }
-    echo $(( ($(date +%s) - $(date -d "$last" +%s)) / 86400 ))
+    if [ -z "$DAYS" ]; then
+        local last
+        last=$(awk '
+            { ts = substr($1, 2, length($1) - 2) }
+            /\[PACMAN\] Running /              { pending = "" }
+            /starting full system upgrade/     { pending = ts }
+            /\[ALPM\] transaction completed/ && pending != "" { last = pending; pending = "" }
+            END { print last }' /var/log/pacman.log 2>/dev/null)
+        if [ -z "$last" ]; then
+            DAYS=0
+        else   # midnight to midnight, rounded so a DST day (23 h / 25 h) still counts as 1
+            DAYS=$(( ($(date -d "$(date +%F)" +%s) - $(date -d "$(date -d "$last" +%F)" +%s) + 43200) / 86400 ))
+        fi
+    fi
 }
 
 summary() {  # "12 official, 3 AUR · last upgraded 9 days ago"
-    local d; d=$(days_since_upgrade)
-    local when="$d days ago"
+    days_since_upgrade
+    local d=$DAYS when="$DAYS days ago"
     [ "$d" -eq 0 ] && when="today"
     [ "$d" -eq 1 ] && when="yesterday"
     echo "$(count repo) official, $(count aur) AUR · last upgraded $when"
 }
 
 is_stale() {
-    [ "$(days_since_upgrade)" -ge "$STALE_DAYS" ] || [ $(( $(count repo) + $(count aur) )) -ge "$MANY" ]
+    days_since_upgrade
+    [ "$DAYS" -ge "$STALE_DAYS" ] || [ $(( $(count repo) + $(count aur) )) -ge "$MANY" ]
 }
 
 # Timer and notification jobs start outside the Hyprland session: find its sockets.
@@ -114,9 +129,15 @@ check() {
     repo=$(checkupdates 2>/dev/null); rc=$?      # 0 = updates, 2 = none, 1 = failed (offline)
     if [ "$rc" -eq 0 ] || [ "$rc" -eq 2 ]; then
         printf '%s' "${repo:+$repo$'\n'}" > "$CACHE/repo.list"
-        local aur
-        aur=$(yay -Qua 2>/dev/null)
-        printf '%s' "${aur:+$aur$'\n'}" > "$CACHE/aur.list"
+        # yay -Qua exits 1 both for "no AUR updates" and for "AUR unreachable";
+        # only the latter prints "request failed": then keep the previous list.
+        local aur err
+        err=$(mktemp)
+        aur=$(yay -Qua 2>"$err")
+        if [ -n "$aur" ] || ! grep -qi 'request failed' "$err"; then
+            printf '%s' "${aur:+$aur$'\n'}" > "$CACHE/aur.list"
+        fi
+        rm -f "$err"
         date +%s > "$CACHE/checked"
     fi
     flock -u 9
@@ -156,6 +177,13 @@ bar() {
 
 upgrade() {
     gui_env
+    # One upgrade window at a time: a second click focuses the open one instead
+    # of starting another yay -Syu that would fail on pacman's database lock.
+    exec 7>"$CACHE/upgrade.lock"
+    if ! flock -n 7; then
+        hyprctl dispatch focuswindow class:sys-updates >/dev/null 2>&1
+        return 0
+    fi
     kitty --class sys-updates --title "System update" \
         bash -c 'yay -Syu; echo; read -n1 -rsp "Finished. Press any key to close."'
     check

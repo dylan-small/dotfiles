@@ -621,7 +621,13 @@ EOF
 echo "Generating swaync theme..."
 rgb_triple() { rgba_to_rgb "$1" | sed -E 's/rgb\((.*)\)/\1/'; }
 mkdir -p "$HOME/.config/swaync"
-cat > "$HOME/.config/swaync/style.css" <<EOF
+SWAYNC_CSS="$HOME/.config/swaync/style.css"
+# A hand-written swaync style (no auto-generated header) is backed up once, not overwritten
+if [[ -f "$SWAYNC_CSS" ]] && ! grep -q "Auto-generated swaync theme" "$SWAYNC_CSS"; then
+    mv "$SWAYNC_CSS" "$SWAYNC_CSS.backup"
+    echo "Backed up existing swaync style to $SWAYNC_CSS.backup"
+fi
+cat > "$SWAYNC_CSS" <<EOF
 /* Auto-generated swaync theme - DO NOT EDIT MANUALLY */
 /* Generated from: $THEME_FILE */
 /* Active theme: $THEME */
