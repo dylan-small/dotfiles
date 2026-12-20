@@ -1,0 +1,7 @@
+[Unit]
+Description=Check for pending pacman + AUR updates (waybar counter, swaync entry)
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.config/waybar/scripts/updates.sh check

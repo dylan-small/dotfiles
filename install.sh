@@ -86,6 +86,7 @@ PACMAN_PACKAGES=(
     btop
     less
     libnotify
+    pacman-contrib      # checkupdates, for the waybar update counter
 
     # Notification center
     swaync
@@ -359,6 +360,18 @@ print_info "Enabling system services..."
 sudo systemctl enable --now NetworkManager
 sudo systemctl enable --now bluetooth
 print_success "System services enabled"
+
+# Pending-updates counter: a user timer refreshes the cache the waybar module reads
+print_info "Enabling update-check timer..."
+mkdir -p "$HOME/.config/systemd/user"
+for unit in sys-updates.service sys-updates.timer; do
+    ln -sf "$DOTFILES_DIR/.config/systemd/user/$unit" "$HOME/.config/systemd/user/$unit"
+done
+if systemctl --user daemon-reload 2>/dev/null && systemctl --user enable --now sys-updates.timer 2>/dev/null; then
+    print_success "Update-check timer enabled"
+else
+    print_warning "No user systemd session: run 'systemctl --user enable --now sys-updates.timer' after logging in"
+fi
 
 # Set zsh as default shell
 if [[ "$SHELL" != "$(which zsh)" ]]; then

@@ -63,6 +63,15 @@ window#waybar {
     min-width: 5px;
 }
 
+#custom-updates {
+    color: rgb(64, 176, 64);
+    padding: 0 9px;
+}
+
+#custom-updates.stale {
+    color: rgb(192, 192, 32);
+}
+
 #bluetooth,
 #network {
     color: rgb(64, 176, 64);

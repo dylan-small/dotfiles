@@ -171,6 +171,7 @@ cat > "$HOME/.config/waybar/config.jsonc" <<WBEOF
         "hyprland/workspaces"
     ],
     "modules-right": [
+        "custom/updates",
         "pulseaudio",
         "bluetooth",
         "network",
@@ -240,6 +241,15 @@ cat > "$HOME/.config/waybar/config.jsonc" <<WBEOF
         "format-disconnected": "󰖪",
         "tooltip-format": "{ifname}: {ipaddr}",
         "on-click": "\$HOME/.config/waybar/scripts/dropdown_manager.sh wifi"
+    },
+    "custom/updates": {
+        "exec": "\$HOME/.config/waybar/scripts/updates.sh bar",
+        "return-type": "json",
+        "interval": 300,
+        "signal": 8,
+        "on-click": "\$HOME/.config/waybar/scripts/updates.sh upgrade",
+        "on-click-right": "\$HOME/.config/waybar/scripts/updates.sh check",
+        "tooltip": true
     },
     "custom/power": {
         "format": "⏻",
@@ -315,6 +325,15 @@ window#waybar {
     color: $(rgba_to_rgb "$INFO");
     padding: 0 9px;
     min-width: 5px;
+}
+
+#custom-updates {
+    color: $(rgba_to_rgb "$WAYBAR_TEXT");
+    padding: 0 9px;
+}
+
+#custom-updates.stale {
+    color: $(rgba_to_rgb "$WARNING");
 }
 
 #bluetooth,
@@ -598,6 +617,118 @@ window {
 }
 EOF
 
+# Generate swaync (notification center) theme: same palette and shape as the waybar pills
+echo "Generating swaync theme..."
+rgb_triple() { rgba_to_rgb "$1" | sed -E 's/rgb\((.*)\)/\1/'; }
+mkdir -p "$HOME/.config/swaync"
+SWAYNC_CSS="$HOME/.config/swaync/style.css"
+# A hand-written swaync style (no auto-generated header) is backed up once, not overwritten
+if [[ -f "$SWAYNC_CSS" ]] && ! grep -q "Auto-generated swaync theme" "$SWAYNC_CSS"; then
+    mv "$SWAYNC_CSS" "$SWAYNC_CSS.backup"
+    echo "Backed up existing swaync style to $SWAYNC_CSS.backup"
+fi
+cat > "$SWAYNC_CSS" <<EOF
+/* Auto-generated swaync theme - DO NOT EDIT MANUALLY */
+/* Generated from: $THEME_FILE */
+/* Active theme: $THEME */
+/* Loaded on top of the packaged /etc/xdg/swaync/style.css, so only overrides live here. */
+
+:root {
+  --cc-bg: $(rgba_with_alpha "$BACKGROUND_ALT" "0.92");
+  --noti-border-color: $(rgba_with_alpha "$WAYBAR_BORDER" "0.7");
+  --noti-bg: $(rgb_triple "$BACKGROUND_ALT");
+  --noti-bg-alpha: 0.94;
+  --noti-bg-darker: $(rgba_to_rgb "$SURFACE");
+  --noti-bg-hover: $(rgba_to_rgb "$SURFACE_BRIGHT");
+  --noti-bg-focus: $(rgba_with_alpha "$SURFACE_BRIGHT" "0.6");
+  --noti-close-bg: $(rgba_with_alpha "$WAYBAR_BORDER" "0.5");
+  --noti-close-bg-hover: $(rgba_to_rgb "$WAYBAR_BORDER");
+  --text-color: $(rgba_to_rgb "$WAYBAR_TEXT");
+  --text-color-disabled: $(rgba_to_rgb "$TEXT_MUTED");
+  --bg-selected: $(rgba_to_rgb "$PRIMARY");
+  --border-radius: 14px;
+  --notification-icon-size: 40px;
+  --notification-shadow: 0 0 9px $(rgba_with_alpha "$PRIMARY" "0.12");
+  --font-size-body: 14px;
+  --font-size-summary: 16px;
+}
+
+* {
+  font-family: "JetBrains Mono Nerd Font", "Font Awesome 6 Solid";
+}
+
+/* Notification text: bright title, bar-coloured body, dim timestamp */
+.notification-row .notification-background .notification .notification-default-action .notification-content {
+  padding: 6px 8px;
+}
+
+.notification-row .notification-background .notification .notification-default-action .notification-content .text-box .summary {
+  color: $(rgba_to_rgb "$TEXT_BRIGHT");
+}
+
+.notification-row .notification-background .notification .notification-default-action .notification-content .text-box .time {
+  color: $(rgba_to_rgb "$TEXT_MUTED");
+  font-size: 13px;
+}
+
+.notification-row .notification-background .notification.critical {
+  border-color: $(rgba_to_rgb "$ERROR");
+}
+
+/* Buttons (notification actions, Clear All): the clock pill from the bar */
+.notification-row .notification-background .notification .notification-action > button,
+.widget-title > button {
+  background: $(rgba_with_alpha "$WAYBAR_BORDER" "0.5");
+  color: $(rgba_to_rgb "$TEXT_BRIGHT");
+  border: 1px solid $(rgba_with_alpha "$WAYBAR_BORDER" "0.7");
+  border-radius: 10px;
+  box-shadow: none;
+  text-shadow: none;
+  font-weight: bold;
+}
+
+.notification-row .notification-background .notification .notification-action > button:hover,
+.widget-title > button:hover {
+  background: $(rgba_with_alpha "$PRIMARY" "0.25");
+  border-color: $(rgba_to_rgb "$PRIMARY");
+}
+
+/* Panel */
+.control-center {
+  border: 1px solid $(rgba_with_alpha "$WAYBAR_BORDER" "0.7");
+  margin: 6px 11px 11px 0;
+}
+
+.control-center .control-center-list-placeholder {
+  color: $(rgba_to_rgb "$TEXT_MUTED");
+  opacity: 1;
+}
+
+.widget-title > label {
+  color: $(rgba_to_rgb "$TEXT_BRIGHT");
+  font-size: 1.3rem;
+  font-weight: bold;
+}
+
+.widget-dnd label {
+  font-size: 1rem;
+}
+
+.widget-dnd switch {
+  background: $(rgba_with_alpha "$WAYBAR_BORDER" "0.5");
+  border: 1px solid $(rgba_with_alpha "$WAYBAR_BORDER" "0.7");
+}
+
+.widget-dnd switch:checked {
+  background: $(rgba_with_alpha "$PRIMARY" "0.45");
+}
+
+.widget-dnd switch slider {
+  background: $(rgba_to_rgb "$WAYBAR_TEXT");
+  box-shadow: none;
+}
+EOF
+
 echo "Theme '$THEME' loaded successfully!"
 echo "Reloading Hyprland and Waybar..."
 
@@ -612,6 +743,11 @@ if pgrep -x waybar > /dev/null; then
     sleep 0.5
     waybar &
     disown
+fi
+
+# Reload swaync styling if it is running
+if pgrep -x swaync > /dev/null; then
+    swaync-client -rs > /dev/null 2>&1 || true
 fi
 
 echo "Done! Theme '$THEME' is now active."
