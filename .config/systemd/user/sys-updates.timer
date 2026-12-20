@@ -1,0 +1,9 @@
+[Unit]
+Description=Check for pending updates every 3 hours
+
+[Timer]
+OnStartupSec=2min
+OnUnitActiveSec=3h
+
+[Install]
+WantedBy=timers.target
