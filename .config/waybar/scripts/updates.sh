@@ -2,7 +2,8 @@
 # Pending pacman + AUR updates, for the waybar counter and one swaync entry.
 #
 #   updates.sh check     look for updates (network), refresh cache, bar and notification
-#   updates.sh bar       print waybar JSON from the cache (no network)
+#   updates.sh bar       print waybar JSON from the cache (no network); starts a
+#                        background check if pacman has run since the last one
 #   updates.sh upgrade   open kitty running `yay -Syu`, then re-check
 #
 # `check` runs from sys-updates.timer (systemd user). Nothing here needs root:
@@ -123,7 +124,19 @@ check() {
     notify_maybe "${1:-}"
 }
 
+# pacman ran since the last check (e.g. `yay -Syu` typed in a terminal): re-check
+# in the background so the count catches up on the next bar refresh. checkupdates
+# logs to /dev/null, so a check never touches pacman.log and cannot retrigger this.
+refresh_after_pacman() {
+    local log=/var/log/pacman.log checked
+    [ -e /var/lib/pacman/db.lck ] && return 0       # pacman still running: wait for it
+    checked=$(cat "$CACHE/checked" 2>/dev/null || echo 0)
+    [ "$(stat -c %Y "$log" 2>/dev/null || echo 0)" -gt "$checked" ] || return 0
+    setsid -f "$SELF" check >/dev/null 2>&1 </dev/null
+}
+
 bar() {
+    refresh_after_pacman
     local total=$(( $(count repo) + $(count aur) ))
     if [ "$total" -eq 0 ]; then
         echo '{"text":"","tooltip":"","class":"none"}'      # empty text hides the module
